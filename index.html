@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07100d">
+  <title>DS Visualizer — see your data structures come alive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07100d;
+      --panel: #0c1712;
+      --panel-raised: #101e17;
+      --panel-soft: #0a1410;
+      --line: #20342a;
+      --line-bright: #335443;
+      --text: #e5f1e8;
+      --muted: #82988a;
+      --green: #84ff9f;
+      --cyan: #62e8ef;
+      --pink: #ff6d9d;
+      --lime: #d3ff63;
+      --amber: #ffc96a;
+      --danger: #ff7777;
+      --shadow: 0 18px 50px #0005;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #edf5ef;
+      --panel: #f9fcf9;
+      --panel-raised: #eaf3ec;
+      --panel-soft: #f2f8f3;
+      --line: #cddbd0;
+      --line-bright: #a4bdab;
+      --text: #14251a;
+      --muted: #627568;
+      --green: #14843a;
+      --cyan: #087f8b;
+      --pink: #c32c61;
+      --lime: #608900;
+      --amber: #946000;
+      --danger: #bd3232;
+      --shadow: 0 18px 50px #29493618;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image: linear-gradient(#79ff9e08 1px, transparent 1px), linear-gradient(90deg, #79ff9e08 1px, transparent 1px);
+      background-size: 32px 32px;
+      font: 15px/1.6 var(--sans);
+      transition: background-color .25s, color .25s;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: .14;
+      background: repeating-linear-gradient(0deg, transparent 0 3px, #000 4px);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    .mono, h1, h2, h3, .eyebrow, label, .brand, .tab, .legend, .step-count, .complexity strong, .tree-svg text {
+      font-family: var(--mono);
+    }
+    .topbar {
+      min-height: 66px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 max(24px, calc((100% - 1240px) / 2));
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(14px);
+    }
+    .brand { color: var(--green); text-decoration: none; font-weight: 700; letter-spacing: -.04em; font-size: 16px; }
+    .brand span { color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .tiny-label { color: var(--muted); font: 10px var(--mono); letter-spacing: .12em; }
+    .theme-btn, .icon-btn, .ghost-btn, .primary-btn, .tab, .peg {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      transition: .18s ease;
+    }
+    .theme-btn { padding: 8px 12px; color: var(--cyan); font: 11px var(--mono); }
+    .theme-btn:hover, .ghost-btn:hover, .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-1px); }
+    main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+    .hero {
+      min-height: 392px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 58px 0 48px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-copy { position: relative; z-index: 2; max-width: 720px; }
+    .eyebrow { color: var(--green); font-size: 11px; letter-spacing: .17em; text-transform: uppercase; }
+    h1 { margin: 14px 0 16px; font-size: clamp(36px, 6vw, 66px); line-height: 1.14; letter-spacing: -.075em; font-weight: 600; }
+    .word { display: inline-block; opacity: 0; transform: translateY(14px); animation: word-in .55s forwards; }
+    .word:nth-child(1) { animation-delay: .08s; }
+    .word:nth-child(2) { animation-delay: .2s; }
+    .word:nth-child(3) { animation-delay: .32s; }
+    .word:nth-child(4) { animation-delay: .44s; }
+    .word:nth-child(5) { animation-delay: .56s; color: var(--green); text-shadow: 0 0 24px color-mix(in srgb, var(--green) 35%, transparent); }
+    .word:nth-child(6) { animation-delay: .68s; }
+    .word:nth-child(7) { animation-delay: .8s; }
+    .cursor { color: var(--cyan); animation: blink .9s steps(2) infinite; }
+    @keyframes word-in { to { opacity: 1; transform: translateY(0); } }
+    @keyframes blink { 50% { opacity: 0; } }
+    .hero p { margin: 0 0 24px; max-width: 560px; color: var(--muted); font-size: 16px; }
+    .primary-btn { min-height: 43px; padding: 10px 16px; background: var(--green); border-color: var(--green); color: #06120a; font: 600 12px var(--mono); box-shadow: 0 0 24px color-mix(in srgb, var(--green) 18%, transparent); }
+    .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 0 32px color-mix(in srgb, var(--green) 32%, transparent); }
+    .ghost-btn, .icon-btn { min-height: 38px; padding: 8px 12px; color: var(--muted); font: 11px var(--mono); }
+    .icon-btn { min-width: 38px; }
+    .floaters { position: absolute; inset: 0 0 0 auto; width: 43%; pointer-events: none; }
+    .float-node {
+      position: absolute;
+      display: grid;
+      width: 54px; height: 54px;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+      background: color-mix(in srgb, var(--panel) 76%, transparent);
+      color: var(--green);
+      font: 600 14px var(--mono);
+      box-shadow: 0 0 28px color-mix(in srgb, var(--green) 18%, transparent), inset 0 0 14px color-mix(in srgb, var(--green) 8%, transparent);
+      animation: drift 5s ease-in-out infinite;
+    }
+    .float-node:nth-child(1) { top: 15%; left: 18%; }
+    .float-node:nth-child(2) { top: 48%; left: 42%; color: var(--cyan); border-color: var(--cyan); animation-delay: -1s; }
+    .float-node:nth-child(3) { top: 19%; left: 67%; color: var(--pink); border-color: var(--pink); animation-delay: -2s; }
+    .float-node:nth-child(4) { top: 69%; left: 75%; color: var(--lime); border-color: var(--lime); animation-delay: -3s; }
+    .float-node:nth-child(5) { top: 71%; left: 13%; animation-delay: -1.6s; }
+    .float-link { position: absolute; width: 35%; height: 1px; top: 48%; left: 24%; background: linear-gradient(90deg, var(--green), var(--cyan), transparent); transform: rotate(20deg); opacity: .5; }
+    @keyframes drift { 50% { transform: translateY(-12px) rotate(2deg); } }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 27px 0 14px; }
+    .section-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.04em; }
+    .section-heading p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 14px; scrollbar-width: thin; }
+    .tab { flex: 0 0 auto; padding: 9px 12px; color: var(--muted); font: 10px var(--mono); white-space: nowrap; }
+    .tab:hover { border-color: var(--line-bright); color: var(--text); }
+    .tab.active { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--line)); background: color-mix(in srgb, var(--green) 8%, var(--panel)); box-shadow: inset 0 -2px var(--green); }
+    .card { border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: var(--shadow); }
+    .control-card { padding: 16px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .card-top h3, .panel-title { margin: 0; font-size: 12px; letter-spacing: .01em; }
+    .card-top .hint { color: var(--muted); font: 10px var(--mono); }
+    .form-grid { display: grid; grid-template-columns: minmax(200px, 1.4fr) minmax(125px, .7fr) minmax(155px, .85fr) minmax(110px, .6fr) minmax(110px, .6fr) auto; gap: 10px; align-items: end; }
+    .field { min-width: 0; }
+    .field label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+    .field input, .field select {
+      width: 100%; height: 39px; padding: 0 10px; border: 1px solid var(--line); border-radius: 0;
+      background: var(--panel-soft); color: var(--text); font: 11px var(--mono);
+    }
+    .field input::placeholder { color: color-mix(in srgb, var(--muted) 65%, transparent); }
+    .form-buttons { display: flex; gap: 7px; grid-column: 1 / -1; margin-top: 2px; }
+    .form-buttons .primary-btn, .form-buttons .ghost-btn { min-height: 36px; }
+    .view-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 23px 0 10px; }
+    .view-toggle { display: inline-flex; border: 1px solid var(--line); padding: 3px; background: var(--panel-soft); }
+    .view-toggle button { padding: 7px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font: 10px var(--mono); }
+    .view-toggle button.active { background: var(--panel-raised); color: var(--green); }
+    .view-status { color: var(--muted); font: 10px var(--mono); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .75fr); gap: 12px; align-items: stretch; }
+    .visual-card { min-height: 310px; padding: 18px; position: relative; overflow: hidden; }
+    .visual-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .visual-head h3 { margin: 0; font: 11px var(--mono); color: var(--muted); }
+    .visual-head .badge { color: var(--cyan); font: 9px var(--mono); border: 1px solid var(--line); padding: 4px 7px; }
+    .structure-stage { min-height: 226px; display: flex; justify-content: center; align-items: center; overflow: auto; }
+    .empty-state { color: var(--muted); text-align: center; font: 11px var(--mono); }
+    .empty-state .prompt { display: block; margin-bottom: 8px; color: var(--green); font-size: 22px; }
+    .sequence { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 90px; }
+    .cell-wrap { display: flex; align-items: center; gap: 8px; }
+    .cell { min-width: 52px; min-height: 52px; display: grid; place-items: center; position: relative; padding: 8px; border: 1px solid var(--line-bright); background: var(--panel-raised); color: var(--text); font: 13px var(--mono); transition: transform .3s ease, box-shadow .25s, border-color .25s, background .25s; }
+    .cell .index { position: absolute; bottom: -19px; color: var(--muted); font: 8px var(--mono); }
+    .cell.default { border-color: var(--line-bright); }
+    .cell.visiting { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 28%, transparent); transform: translateY(-4px); }
+    .cell.found { border-color: var(--lime); color: var(--lime); box-shadow: 0 0 18px color-mix(in srgb, var(--lime) 28%, transparent); transform: translateY(-4px); }
+    .cell.inserted { border-color: var(--green); color: var(--green); box-shadow: 0 0 18px color-mix(in srgb, var(--green) 28%, transparent); animation: pop .35s ease; }
+    .cell.deleted { border-color: var(--pink); color: var(--pink); opacity: .6; text-decoration: line-through; }
+    .cell.swapping { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 18px color-mix(in srgb, var(--amber) 28%, transparent); transform: scale(1.08); }
+    @keyframes pop { 50% { transform: scale(1.12); } }
+    .connector { color: var(--green); font: 13px var(--mono); opacity: .7; }
+    .stack-view { display: flex; flex-direction: column-reverse; gap: 5px; width: 210px; min-height: 212px; max-height: 242px; justify-content: flex-start; align-items: center; border-bottom: 2px solid var(--line-bright); border-left: 2px solid var(--line-bright); border-right: 2px solid var(--line-bright); padding: 8px 10px 0; }
+    .stack-view .cell { width: 100%; min-height: 35px; }
+    .queue-view { display: flex; width: min(100%, 600px); min-height: 90px; justify-content: center; align-items: center; border-top: 1px dashed var(--line-bright); border-bottom: 1px dashed var(--line-bright); }
+    .queue-view .cell { min-width: 54px; }
+    .matrix-grid { display: grid; gap: 4px; padding: 10px; }
+    .matrix-cell { min-width: 37px; height: 35px; display: grid; place-items: center; background: var(--panel-raised); border: 1px solid var(--line); font: 10px var(--mono); }
+    .matrix-cell.zero { color: color-mix(in srgb, var(--muted) 58%, transparent); }
+    .matrix-cell.nonzero { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 34%, var(--line)); }
+    .matrix-cell.highlight { outline: 1px solid var(--lime); color: var(--lime); }
+    .matrix-layout { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+    .matrix-label { text-align: center; margin-bottom: 5px; color: var(--muted); font: 9px var(--mono); }
+    .triplets { border-collapse: collapse; font: 10px var(--mono); }
+    .triplets th, .triplets td { border: 1px solid var(--line); padding: 5px 8px; text-align: center; }
+    .triplets th { color: var(--green); font-weight: 500; }
+    .tree-svg { width: 100%; max-height: 300px; overflow: visible; }
+    .tree-svg line { stroke: var(--line-bright); stroke-width: 1.6; transition: all .35s; }
+    .tree-node circle { fill: var(--panel-raised); stroke: var(--green); stroke-width: 1.5; transition: all .35s; }
+    .tree-node text { fill: var(--text); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
+    .tree-node { animation: node-appear .32s ease both; }
+    @keyframes node-appear { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
+    .tree-node.visiting circle { stroke: var(--cyan); filter: drop-shadow(0 0 5px var(--cyan)); }
+    .tree-node.found circle { stroke: var(--lime); filter: drop-shadow(0 0 6px var(--lime)); }
+    .tree-node.inserted circle { stroke: var(--green); filter: drop-shadow(0 0 6px var(--green)); }
+    .tree-node.deleted circle { stroke: var(--pink); opacity: .45; }
+    .tree-node.swapping circle { stroke: var(--amber); }
+    .hanoi { display: flex; width: min(100%, 630px); justify-content: space-around; align-items: end; height: 226px; padding: 0 14px 16px; }
+    .peg { width: 31%; height: 200px; position: relative; background: transparent; border: 0; border-bottom: 2px solid var(--line-bright); }
+    .peg::before { content: ""; position: absolute; width: 5px; height: 148px; bottom: 1px; left: calc(50% - 2px); background: var(--line-bright); }
+    .peg.selected::before { background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    .peg-label { position: absolute; bottom: -21px; left: 0; right: 0; color: var(--muted); font: 9px var(--mono); }
+    .disk-stack { position: absolute; z-index: 2; left: 50%; bottom: 2px; display: flex; width: 100%; align-items: center; flex-direction: column-reverse; transform: translateX(-50%); }
+    .disk { height: 20px; border: 1px solid color-mix(in srgb, var(--cyan) 55%, transparent); background: color-mix(in srgb, var(--cyan) 18%, var(--panel)); color: var(--cyan); text-align: center; font: 9px/18px var(--mono); transition: width .25s; }
+    .side-stack { display: flex; flex-direction: column; gap: 12px; }
+    .step-card { padding: 16px; min-height: 145px; }
+    .step-card .panel-title { margin-bottom: 11px; }
+    .step-message { color: var(--text); font-size: 13px; line-height: 1.7; }
+    .step-message .accent { color: var(--green); font-family: var(--mono); }
+    .step-meta { margin-top: 13px; color: var(--muted); font: 9px var(--mono); }
+    .playback { margin-top: 12px; padding: 13px 15px 11px; }
+    .play-row { display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+    .play-controls { display: flex; gap: 6px; align-items: center; }
+    .play-controls .icon-btn { min-height: 34px; padding: 6px 10px; }
+    .play-controls .play-btn { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); min-width: 76px; }
+    .step-count { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    input[type="range"] { accent-color: var(--green); cursor: pointer; }
+    .range-row { display: grid; grid-template-columns: 1fr 180px; align-items: center; gap: 18px; margin-top: 11px; }
+    .scrubber { width: 100%; }
+    .speed-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 9px var(--mono); }
+    .speed-wrap input { width: 100%; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 9px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 8px; height: 8px; border: 1px solid currentColor; }
+    .swatch.default { color: var(--muted); } .swatch.visiting { color: var(--cyan); } .swatch.found { color: var(--lime); }
+    .swatch.inserted { color: var(--green); } .swatch.deleted { color: var(--pink); } .swatch.swapping { color: var(--amber); }
+    .lower-grid { display: grid; grid-template-columns: 1.1fr 1.1fr .8fr; gap: 12px; margin-top: 12px; }
+    .lower-card { min-height: 170px; padding: 15px; }
+    .lower-card .panel-title { margin-bottom: 11px; }
+    .pseudo { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font: 10px/1.65 var(--mono); }
+    .pseudo-line { padding: 2px 7px; border-left: 2px solid transparent; white-space: pre-wrap; }
+    .pseudo-line.active { color: var(--green); background: color-mix(in srgb, var(--green) 8%, transparent); border-left-color: var(--green); }
+    .complexity { display: grid; gap: 9px; color: var(--muted); font-size: 11px; }
+    .complexity strong { display: block; margin-top: 2px; color: var(--cyan); font-size: 11px; font-weight: 500; }
+    .log-card { margin: 12px 0 46px; padding: 15px; }
+    .log-list { display: flex; max-height: 144px; overflow-y: auto; flex-direction: column; gap: 7px; padding: 0; margin: 0; list-style: none; }
+    .log-list li { display: grid; grid-template-columns: 72px 1fr; gap: 10px; color: var(--muted); font: 10px var(--mono); }
+    .log-list .log-time { color: var(--cyan); }
+    .log-empty { color: var(--muted); font: 10px var(--mono); }
+    .info-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .info-panel[hidden], .visualizer[hidden] { display: none; }
+    .info-box { min-height: 220px; padding: 18px; }
+    .info-box h3 { margin: 0 0 10px; color: var(--green); font: 11px var(--mono); }
+    .info-box p, .info-box ul { margin: 0; color: var(--muted); font-size: 13px; }
+    .info-box ul { padding-left: 17px; }
+    .info-box li + li { margin-top: 6px; }
+    .memory-bar { display: flex; align-items: end; gap: 12px; height: 68px; margin: 5px 0 10px; }
+    .memory-col { flex: 1; text-align: center; font: 9px var(--mono); color: var(--muted); }
+    .memory-col i { display: block; min-height: 5px; margin-bottom: 5px; background: var(--cyan); }
+    .memory-col.saved i { background: var(--green); }
+    .toast { position: fixed; z-index: 50; right: 22px; bottom: 22px; max-width: min(380px, calc(100% - 44px)); padding: 12px 15px; border: 1px solid var(--pink); background: var(--panel); color: var(--pink); font: 11px var(--mono); opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    footer { display: flex; justify-content: space-between; padding: 18px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font: 9px var(--mono); }
+    @media (max-width: 900px) {
+      .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .workspace { grid-template-columns: 1fr; }
+      .side-stack { display: grid; grid-template-columns: 1fr 1fr; }
+      .lower-grid { grid-template-columns: 1fr 1fr; }
+      .lower-card:last-child { grid-column: span 2; }
+      .floaters { opacity: .5; width: 37%; }
+    }
+    @media (max-width: 600px) {
+      main { width: min(100% - 26px, 1240px); }
+      .topbar { padding: 0 13px; min-height: 58px; }
+      .hero { min-height: 350px; padding: 44px 0 36px; }
+      .hero-copy { max-width: 100%; }
+      .hero p { max-width: 420px; }
+      .floaters { width: 48%; opacity: .3; }
+      .float-node { width: 42px; height: 42px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid .field:first-child { grid-column: span 2; }
+      .form-buttons { flex-wrap: wrap; }
+      .form-buttons button { flex: 1 1 40%; }
+      .side-stack { display: flex; }
+      .lower-grid { grid-template-columns: 1fr; }
+      .lower-card:last-child { grid-column: auto; }
+      .info-panel { grid-template-columns: 1fr; }
+      .info-box { min-height: auto; }
+      .range-row { grid-template-columns: 1fr; gap: 8px; }
+      .play-row { align-items: flex-start; flex-direction: column; gap: 9px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+      .visual-card { padding: 13px; min-height: 285px; }
+      footer { gap: 12px; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar" aria-label="Main navigation">
+    <a class="brand" href="#" aria-label="DS Visualizer home"><span>&gt;_</span> ds_visualizer</a>
+    <div class="top-actions">
+      <span class="tiny-label">BUILD · TRACE · UNDERSTAND</span>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch color theme">◐ THEME</button>
+    </div>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">INTERACTIVE ALGORITHM LAB <span style="color:var(--cyan)">/ 01</span></div>
+        <h1 aria-label="See your data structures come alive"><span class="word">$</span> <span class="word">See</span> <span class="word">your</span> <span class="word">data</span> <span class="word">structures</span> <span class="word">come</span> <span class="word">alive</span><span class="cursor">_</span></h1>
+        <p>Follow every operation, one state at a time. Build intuition for the structures powering the software you use every day.</p>
+        <button class="primary-btn" id="startBtn" type="button">Start visualizing <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="floaters" aria-hidden="true">
+        <span class="float-link"></span>
+        <span class="float-node">14</span><span class="float-node">28</span><span class="float-node">07</span><span class="float-node">42</span><span class="float-node">19</span>
+      </div>
+    </header>
+
+    <section id="lab">
+      <div class="section-heading">
+        <div><h2>Choose a data structure</h2><p>Pick a module to load its operations and visual model.</p></div>
+        <span class="eyebrow">10 MODULES</span>
+      </div>
+      <div class="tabs" id="moduleTabs" role="tablist" aria-label="Data structure modules"></div>
+      <section class="card control-card" aria-label="Operation controls">
+        <div class="card-top"><h3>01 / OPERATION SETUP</h3><span class="hint">Configure an input, then step through the algorithm.</span></div>
+        <div class="form-grid">
+          <div class="field" id="valuesField"><label for="valuesInput">Values · comma separated</label><input id="valuesInput" type="text" value="12, 7, 25, 4" autocomplete="off" spellcheck="false"></div>
+          <div class="field" id="sizeField"><label for="sizeInput">Capacity</label><input id="sizeInput" type="number" value="6" min="1" max="20"></div>
+          <div class="field"><label for="operationSelect">Operation</label><select id="operationSelect"></select></div>
+          <div class="field" id="positionField"><label for="positionInput">Position</label><input id="positionInput" type="number" min="0" value="1"></div>
+          <div class="field" id="valueField"><label for="valueInput">Value / target</label><input id="valueInput" type="number" value="18"></div>
+          <div class="field" id="matrixBField"><label for="matrixBInput">Matrix B values</label><input id="matrixBInput" type="text" value="0, 0, 3, 0, 0, 0, 0, 5, 0, 0, 0, 0, 7, 0, 0, 0" spellcheck="false"></div>
+          <div class="form-buttons">
+            <button class="primary-btn" id="runBtn" type="button">▶ Run operation</button>
+            <button class="ghost-btn" id="sampleBtn" type="button">Try sample data</button>
+            <button class="ghost-btn" id="randomBtn" type="button">↻ Random values</button>
+            <button class="ghost-btn" id="clearBtn" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
+      <div class="view-toolbar">
+        <div class="view-toggle" role="tablist" aria-label="Workspace view"><button class="active" id="visualTab" type="button" role="tab" aria-selected="true">Visualizer</button><button id="infoTab" type="button" role="tab" aria-selected="false">Info</button></div>
+        <span class="view-status" id="moduleStatus">STACK · READY</span>
+      </div>
+      <div class="visualizer" id="visualizerPanel">
+        <section class="workspace">
+          <article class="card visual-card">
+            <div class="visual-head"><h3 id="visualTitle">STACK / STATE</h3><span class="badge" id="visualBadge">0 ITEMS</span></div>
+            <div class="structure-stage" id="structureStage" aria-live="polite"></div>
+          </article>
+          <aside class="side-stack">
+            <section class="card step-card"><h3 class="panel-title">02 / STEP EXPLANATION</h3><div class="step-message" id="stepMessage">Choose an operation and press <span class="accent">Run operation</span> to build a trace.</div><div class="step-meta" id="stepMeta">NO ACTIVE TRACE</div></section>
+            <section class="card step-card"><h3 class="panel-title">TRACE STATUS</h3><div class="step-message" id="traceStatus">Ready when you are. Operations are computed up front, so you can move both directions.</div><div class="step-meta" id="traceMeta">STEPS ARE REVERSIBLE</div></section>
+          </aside>
+        </section>
+        <section class="card playback" aria-label="Playback controls">
+          <div class="play-row">
+            <div class="play-controls">
+              <button class="icon-btn" id="prevBtn" type="button" aria-label="Previous step" title="Previous step">← Prev</button>
+              <button class="icon-btn play-btn" id="playBtn" type="button" aria-label="Play animation">▶ Play</button>
+              <button class="icon-btn" id="nextBtn" type="button" aria-label="Next step" title="Next step">Next →</button>
+              <button class="icon-btn" id="resetBtn" type="button" aria-label="Reset animation" title="Reset trace">↺ Reset</button>
+            </div>
+            <span class="step-count" id="stepCount">STEP 0 / 0</span>
+          </div>
+          <div class="range-row">
+            <input class="scrubber" id="scrubber" type="range" min="0" max="0" value="0" aria-label="Trace step">
+            <label class="speed-wrap" for="speedInput">SPEED <input id="speedInput" type="range" min="1" max="5" value="3" aria-label="Playback speed"><span id="speedValue">1×</span></label>
+          </div>
+          <div class="legend" aria-label="Node color legend">
+            <span class="legend-item"><i class="swatch default"></i>Default</span><span class="legend-item"><i class="swatch visiting"></i>Visiting</span><span class="legend-item"><i class="swatch found"></i>Found</span><span class="legend-item"><i class="swatch inserted"></i>Inserted</span><span class="legend-item"><i class="swatch deleted"></i>Deleted</span><span class="legend-item"><i class="swatch swapping"></i>Swapping</span>
+          </div>
+        </section>
+        <section class="lower-grid">
+          <article class="card lower-card"><h3 class="panel-title">03 / PSEUDOCODE</h3><div class="pseudo" id="pseudoPanel"></div></article>
+          <article class="card lower-card"><h3 class="panel-title">04 / COMPLEXITY</h3><div class="complexity" id="complexityPanel"></div></article>
+          <article class="card lower-card"><h3 class="panel-title">05 / OPERATION RESULT</h3><div class="step-message" id="resultPanel">No operation has been run yet.</div></article>
+        </section>
+        <section class="card log-card"><div class="card-top"><h3 class="panel-title">OPERATION LOG</h3><span class="hint" id="logCount">0 ENTRIES</span></div><ul class="log-list" id="logList"><li class="log-empty">Your operation history will appear here.</li></ul></section>
+      </div>
+      <section class="info-panel" id="infoPanel" hidden></section>
+    </section>
+    <footer><span>DS VISUALIZER <span style="color:var(--green)">/</span> LEARN BY WATCHING</span><span>NO BUILD STEP · JUST HTML, CSS & JS</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const modules = [
+        { id: "stack", name: "Stack", ops: ["push", "pop", "peek", "isEmpty", "isFull"] },
+        { id: "hanoi", name: "Tower of Hanoi", ops: ["autoSolve", "manual"] },
+        { id: "queue", name: "Queue", ops: ["enqueue", "dequeue", "front", "rear"] },
+        { id: "sll", name: "Singly Linked List", ops: ["insert", "delete", "search", "traverse", "reverse", "count"] },
+        { id: "sparse", name: "Sparse Matrix", ops: ["triplet", "simpleTranspose", "fastTranspose", "add", "multiply"] },
+        { id: "csll", name: "Circular Linked List", ops: ["insert", "delete", "search", "traverse", "reverse", "count"] },
+        { id: "traversal", name: "Tree Traversals", ops: ["inorder", "preorder", "postorder", "levelorder"] },
+        { id: "bt", name: "Binary Tree", ops: ["insert", "delete", "search", "min", "max", "height", "successor", "predecessor", "count"] },
+        { id: "bst", name: "BST", ops: ["insert", "delete", "search", "min", "max", "height", "successor", "predecessor", "count"] },
+        { id: "avl", name: "AVL Tree", ops: ["insert", "delete", "search", "min", "max", "height", "successor", "predecessor", "count"] }
+      ];
+      const info = {
+        stack: ["A stack stores items in Last In, First Out (LIFO) order. Only the top item is directly accessible.", ["Undo / redo history", "Function call stacks", "Browser back navigation"], "A stack of plates: you add and remove plates from the top."],
+        hanoi: ["Move a tower from one peg to another, moving one disk at a time. A larger disk can never sit on a smaller one.", ["Recursive problem solving", "Algorithm analysis", "Planning dependent moves"], "Three pegs and a stack of disks: each move must keep the tower ordered."],
+        queue: ["A queue stores items in First In, First Out (FIFO) order. New items join the rear; service happens at the front.", ["Print jobs", "Task scheduling", "Network request buffers"], "A checkout line: the first person in line is served first."],
+        sll: ["A singly linked list connects nodes in one direction. Each node stores a value and a reference to its successor.", ["Dynamic collections", "Hash-table chaining", "Simple task sequences"], "A treasure hunt: each clue points to the next clue."],
+        sparse: ["A sparse matrix has mostly zero values. Store only nonzero entries as (row, column, value) triplets.", ["Scientific simulations", "Graph adjacency matrices", "Recommendation systems"], "A mostly empty spreadsheet: save the few cells that contain data."],
+        csll: ["A circular linked list links the final node back to the first, so traversal can wrap around indefinitely.", ["Round-robin scheduling", "Circular buffers", "Multiplayer turn order"], "Players taking turns around a table: after the last player, it is the first player's turn."],
+        traversal: ["A traversal visits each node of a binary tree in a defined order: inorder, preorder, postorder, or level by level.", ["Expression evaluation", "File-system walks", "Tree serialization"], "Exploring a building floor by floor, or finishing each room before moving on."],
+        bt: ["A binary tree is a hierarchy where each node has at most two children. This module inserts by level order.", ["Syntax trees", "Decision trees", "Hierarchical data"], "A family tree where every person can have up to two children."],
+        bst: ["A binary search tree keeps smaller values to the left and larger values to the right of each node.", ["Ordered sets", "Range queries", "Maintaining sorted data"], "A library catalog: compare a title, then search the left or right shelf."],
+        avl: ["An AVL tree is a self-balancing binary search tree. Rotations keep each node's child heights within one.", ["Search-heavy indexes", "Ordered maps", "Latency-sensitive lookups"], "A seesaw that is rebalanced whenever one side gets too heavy."]
+      };
+      const pseudo = {
+        push: ["if size == capacity: report full", "else: append value to top", "return updated stack"],
+        pop: ["if stack is empty: report underflow", "value ← stack[top]", "remove stack[top]", "return value"],
+        peek: ["if stack is empty: report underflow", "return stack[top]"],
+        enqueue: ["if queue is full: report full", "append value at rear", "return updated queue"],
+        dequeue: ["if queue is empty: report underflow", "value ← queue[front]", "remove queue[front]", "return value"],
+        insert: ["locate insertion position", "create node(value)", "link node into structure", "return updated structure"],
+        delete: ["locate target value", "if found: unlink target", "return updated structure"],
+        search: ["for each node in structure", "if node.value == target: return found", "return not found"],
+        traverse: ["node ← head", "while node exists", "visit(node.value)", "node ← node.next"],
+        reverse: ["previous ← null; current ← head", "while current exists", "next ← current.next", "current.next ← previous", "advance previous and current"],
+        count: ["count ← 0", "for each node: count++", "return count"],
+        triplet: ["scan each matrix cell", "if value != 0: emit (row, col, value)", "return triplet list"],
+        simpleTranspose: ["for each column", "for each triplet", "if triplet.column == column", "emit (column, row, value)"],
+        fastTranspose: ["count entries in each column", "compute destination positions", "place each transposed triplet"],
+        add: ["for each matrix position", "sum A[row][col] + B[row][col]", "store nonzero result"],
+        multiply: ["for each output row and column", "sum A[row][k] × B[k][col]", "store nonzero result"],
+        inorder: ["inorder(node.left)", "visit(node)", "inorder(node.right)"],
+        preorder: ["visit(node)", "preorder(node.left)", "preorder(node.right)"],
+        postorder: ["postorder(node.left)", "postorder(node.right)", "visit(node)"],
+        levelorder: ["enqueue(root)", "while queue is not empty", "visit front; enqueue children"],
+        min: ["follow left child until null", "return smallest node"],
+        max: ["follow right child until null", "return largest node"],
+        height: ["height(null) = 0", "height(node) = 1 + max(left, right)", "return height(root)"],
+        successor: ["find smallest value greater than target", "return successor or none"],
+        predecessor: ["find largest value less than target", "return predecessor or none"],
+        isEmpty: ["return size == 0"],
+        isFull: ["return size == capacity"],
+        autoSolve: ["if n == 1: move disk to target", "move n - 1 disks to auxiliary", "move largest disk to target", "move n - 1 disks to target"],
+        manual: ["select a source peg", "select a destination peg", "move only a smaller disk onto a larger disk"]
+      };
+      const complexities = {
+        stack: { push: ["O(1)", "O(1)"], pop: ["O(1)", "O(1)"], peek: ["O(1)", "O(1)"], isEmpty: ["O(1)", "O(1)"], isFull: ["O(1)", "O(1)"] },
+        queue: { enqueue: ["O(1)", "O(1)"], dequeue: ["O(n)", "O(1)"], front: ["O(1)", "O(1)"], rear: ["O(1)", "O(1)"] },
+        sparse: { triplet: ["O(r × c)", "O(k)"], simpleTranspose: ["O(c × k)", "O(k)"], fastTranspose: ["O(c + k)", "O(c + k)"], add: ["O(r × c)", "O(r × c)"], multiply: ["O(r × c × k)", "O(r × c)"] },
+        tree: { insert: ["O(h)", "O(h)"], delete: ["O(h)", "O(h)"], search: ["O(h)", "O(1)"], traversal: ["O(n)", "O(h)"], height: ["O(n)", "O(h)"] }
+      };
+      const $ = id => document.getElementById(id);
+      const state = { module: "stack", data: [12, 7, 25, 4], capacity: 6, steps: [], cursor: 0, timer: null, logs: [], base: [], tree: null, working: null, hanoi: null, hanoiSelected: null, matrixB: [], nextNodeId: 0 };
+      const fields = { values: $("valuesField"), size: $("sizeField"), pos: $("positionField"), value: $("valueField"), matrixB: $("matrixBField") };
+      let toastTimer, moduleReady = false;
+
+      function currentModule() { return modules.find(m => m.id === state.module); }
+      function labelOp(op) { return ({ autoSolve: "Auto-solve", simpleTranspose: "Simple transpose", fastTranspose: "Fast transpose", levelorder: "Level-order", manual: "Manual play", isEmpty: "Is empty?", isFull: "Is full?", front: "Front", rear: "Rear" })[op] || op[0].toUpperCase() + op.slice(1); }
+      function showToast(message) {
+        const toast = $("toast"); toast.textContent = message; toast.classList.add("show");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+      function log(message) {
+        const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        state.logs.unshift({ time, message }); state.logs = state.logs.slice(0, 30); renderLog();
+      }
+      function renderLog() {
+        $("logCount").textContent = `${state.logs.length} ENTRIES`;
+        $("logList").innerHTML = state.logs.length ? state.logs.map(item => `<li><span class="log-time">${item.time}</span><span>${escapeHtml(item.message)}</span></li>`).join("") : '<li class="log-empty">Your operation history will appear here.</li>';
+      }
+      function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+      function parseValues(raw = $("valuesInput").value) {
+        const parts = raw.split(",").map(x => x.trim()).filter(Boolean);
+        if (parts.some(x => !/^-?\d+$/.test(x))) throw Error("Enter whole numbers separated by commas.");
+        const values = parts.map(Number);
+        if (values.length > 31) throw Error("Use 31 values or fewer for a readable visualization.");
+        return values;
+      }
+      function operationValues() {
+        const values = parseValues();
+        if (!values.length && !["stack", "queue", "hanoi"].includes(state.module)) throw Error("Enter at least one value to build this structure.");
+        return values;
+      }
+      function setModule(id) {
+        if (moduleReady && id === state.module) return;
+        moduleReady = true;
+        stopPlayback(); state.module = id; state.working = null; state.steps = []; state.cursor = 0; state.hanoiSelected = null;
+        const module = currentModule();
+        $("moduleTabs").querySelectorAll(".tab").forEach(tab => { const active = tab.dataset.id === id; tab.classList.toggle("active", active); tab.setAttribute("aria-selected", String(active)); });
+        $("operationSelect").innerHTML = module.ops.map(op => `<option value="${op}">${labelOp(op)}</option>`).join("");
+        const isStackQueue = id === "stack" || id === "queue";
+        const isHanoi = id === "hanoi";
+        fields.size.hidden = !isStackQueue && !isHanoi;
+        $("sizeInput").value = isHanoi ? 3 : 6; $("sizeInput").max = isHanoi ? 6 : 20; $("sizeInput").min = isHanoi ? 1 : 1;
+        fields.values.hidden = isHanoi;
+        fields.pos.hidden = !["sll", "csll", "bt"].includes(id);
+        fields.matrixB.hidden = id !== "sparse";
+        fields.value.hidden = isHanoi || id === "traversal" || ["sparse"].includes(id);
+        $("valueField").querySelector("label").textContent = ["search"].includes($("operationSelect").value) ? "Target" : "Value / target";
+        $("visualTitle").textContent = `${module.name.toUpperCase()} / STATE`;
+        $("moduleStatus").textContent = `${module.name.toUpperCase()} · READY`;
+        updateOperationUI(); renderInfo(); renderEmpty(); renderPseudo($("operationSelect").value); renderComplexity($("operationSelect").value);
+        $("stepMessage").innerHTML = `Choose an operation and press <span class="accent">Run operation</span> to build a trace.`;
+        $("stepMeta").textContent = "NO ACTIVE TRACE"; $("traceStatus").textContent = "Ready when you are. Operations are computed up front, so you can move both directions."; $("traceMeta").textContent = "STEPS ARE REVERSIBLE";
+        $("resultPanel").textContent = "No operation has been run yet."; updatePlayback();
+      }
+      function updateOperationUI() {
+        const op = $("operationSelect").value;
+        fields.pos.hidden = !(["sll", "csll", "bt"].includes(state.module) && ["insert", "delete"].includes(op));
+        fields.value.hidden = state.module === "hanoi" || state.module === "traversal" || state.module === "sparse" || ["count", "height", "isEmpty", "isFull", "autoSolve", "manual", "triplet", "simpleTranspose", "fastTranspose", "add", "multiply", "inorder", "preorder", "postorder", "levelorder"].includes(op);
+        if (state.module === "stack" || state.module === "queue") fields.value.hidden = !["push", "enqueue", "search"].includes(op);
+        if (["sll", "csll"].includes(state.module)) fields.value.hidden = !["insert", "delete", "search"].includes(op);
+        if (["bt", "bst", "avl"].includes(state.module)) fields.value.hidden = !["insert", "delete", "search", "successor", "predecessor"].includes(op);
+        fields.matrixB.hidden = state.module !== "sparse" || !["add", "multiply"].includes(op);
+        $("valueField").querySelector("label").textContent = op === "search" || op === "successor" || op === "predecessor" || op === "delete" ? "Target value" : "Value";
+        renderPseudo(op); renderComplexity(op);
+      }
+      function renderInfo() {
+        const [definition, uses, analogy] = info[state.module];
+        $("infoPanel").innerHTML = `<article class="card info-box"><h3>WHAT IS IT?</h3><p>${definition}</p></article><article class="card info-box"><h3>WHERE IT'S USED</h3><ul>${uses.map(x => `<li>${x}</li>`).join("")}</ul></article><article class="card info-box"><h3>REAL-LIFE ANALOGY</h3><p>${analogy}</p></article>`;
+      }
+      function renderPseudo(op, active = -1) {
+        const lines = pseudo[op] || pseudo.search;
+        $("pseudoPanel").innerHTML = lines.map((line, i) => `<div class="pseudo-line${i === active ? " active" : ""}">${escapeHtml(String(i + 1).padStart(2, "0"))}  ${escapeHtml(line)}</div>`).join("");
+      }
+      function renderComplexity(op) {
+        const moduleKey = ["bst", "bt", "avl"].includes(state.module) ? "tree" : state.module;
+        let pair = complexities[moduleKey]?.[op];
+        if (!pair && ["sll", "csll", "hanoi", "traversal"].includes(state.module)) pair = op === "search" ? ["O(n)", "O(1)"] : ["O(n)", "O(n)"];
+        if (!pair) pair = ["O(n)", "O(n)"];
+        if (["bst", "bt", "avl"].includes(state.module) && state.module === "avl") pair = op === "search" || op === "insert" || op === "delete" ? ["O(log n)", "O(log n)"] : pair;
+        if (["bst", "bt"].includes(state.module) && ["search", "insert", "delete"].includes(op)) pair = ["O(h) · avg O(log n)", "O(h)"];
+        $("complexityPanel").innerHTML = `<div>TIME<strong>${pair[0]}</strong></div><div>SPACE<strong>${pair[1]}</strong></div>`;
+      }
+      function clone(value) { return JSON.parse(JSON.stringify(value)); }
+      function makeStep(snapshot, highlight, message, line = 0, extra = {}) {
+        state.steps.push({ snapshot: clone(snapshot), highlight: highlight || {}, message, line, ...extra });
+      }
+      function renderEmpty() {
+        $("structureStage").innerHTML = '<div class="empty-state"><span class="prompt">[ _ ]</span>Ready to visualize.<br>Choose an operation above to begin.</div>';
+        $("visualBadge").textContent = "0 ITEMS";
+      }
+      function setTrace(steps, result, initial, meta = {}) {
+        steps = steps.length ? steps : state.steps;
+        if (!steps.length) steps.push({ snapshot: clone(initial), highlight: {}, message: "The structure is ready. This operation has no items to process.", line: 0 });
+        // Keep the final computed snapshot as the starting state for the next operation.
+        state.steps = steps; state.base = clone(initial); state.working = clone(steps[steps.length - 1].snapshot); state.cursor = 0; stopPlayback();
+        $("traceStatus").textContent = `${steps.length} precomputed step${steps.length === 1 ? "" : "s"} ready. Use the controls or scrubber to inspect the trace.`;
+        $("traceMeta").textContent = meta.status || "STATE SNAPSHOTS · REVERSIBLE";
+        $("resultPanel").textContent = result;
+        $("moduleStatus").textContent = `${currentModule().name.toUpperCase()} · TRACE READY`;
+        $("stepMeta").textContent = "TRACE INITIALIZED"; updatePlayback(); renderCurrent();
+        log(`${currentModule().name}: ${labelOp($("operationSelect").value)} — ${result}`);
+      }
+      function updatePlayback() {
+        const count = state.steps.length;
+        $("scrubber").max = Math.max(0, count - 1); $("scrubber").value = Math.min(state.cursor, Math.max(0, count - 1));
+        $("stepCount").textContent = `STEP ${count ? state.cursor + 1 : 0} / ${count}`;
+        $("prevBtn").disabled = count === 0 || state.cursor <= 0; $("nextBtn").disabled = count === 0 || state.cursor >= count - 1;
+        $("prevBtn").style.opacity = $("prevBtn").disabled ? ".45" : "1"; $("nextBtn").style.opacity = $("nextBtn").disabled ? ".45" : "1";
+      }
+      function renderCurrent() {
+        const step = state.steps[state.cursor]; if (!step) { renderEmpty(); return; }
+        renderVisual(step.snapshot, step.highlight);
+        $("stepMessage").innerHTML = escapeHtml(step.message);
+        $("stepMeta").textContent = `STEP ${String(state.cursor + 1).padStart(2, "0")} · PSEUDOCODE LINE ${step.line + 1}`;
+        renderPseudo($("operationSelect").value, step.line);
+        $("moduleStatus").textContent = `${currentModule().name.toUpperCase()} · STEP ${state.cursor + 1}/${state.steps.length}`;
+        $("visualBadge").textContent = badgeFor(step.snapshot);
+        updatePlayback();
+      }
+      function badgeFor(snapshot) {
+        if (Array.isArray(snapshot)) return `${snapshot.length} ITEMS`;
+        if (snapshot?.kind === "matrix") return `${snapshot.entries.length} NONZERO`;
+        if (snapshot?.kind === "tree") return `${treeCount(snapshot.root)} NODES`;
+        if (snapshot?.kind === "hanoi") return `${snapshot.moves} / ${snapshot.minimum} MOVES`;
+        return "READY";
+      }
+      function renderVisual(snapshot, highlight = {}) {
+        const stage = $("structureStage");
+        if (state.module === "hanoi") { renderHanoi(stage, snapshot); return; }
+        if (state.module === "sparse") { renderMatrix(stage, snapshot, highlight); return; }
+        if (["bt", "bst", "avl", "traversal"].includes(state.module)) { renderTree(stage, snapshot, highlight); return; }
+        if (!Array.isArray(snapshot) || !snapshot.length) { stage.innerHTML = '<div class="empty-state"><span class="prompt">∅</span>Structure is empty.</div>'; return; }
+        const role = state.module === "stack" ? "stack-view" : state.module === "queue" ? "queue-view" : "sequence";
+        stage.innerHTML = `<div class="${role}">${snapshot.map((v, i) => {
+          const type = highlight[i] || "default";
+          return `<div class="cell-wrap"><div class="cell ${type}" title="Index ${i}">${escapeHtml(v)}${role === "sequence" ? `<span class="index">${i}</span>` : ""}</div>${state.module === "sll" || state.module === "csll" ? `<span class="connector">${state.module === "csll" && i === snapshot.length - 1 ? "↻" : "→"}</span>` : ""}</div>`;
+        }).join("")}</div>`;
+      }
+      function renderMatrix(stage, snapshot, highlight) {
+        if (!snapshot?.kind) return renderEmpty();
+        const n = snapshot.size, dense = snapshot.dense;
+        const grid = dense.map((row, r) => row.map((v, c) => `<span class="matrix-cell ${v === 0 ? "zero" : "nonzero"}${highlight[`${r},${c}`] ? " highlight" : ""}">${v}</span>`).join("")).join("");
+        const entries = snapshot.entries.map(([r, c, v]) => `<tr><td>${r}</td><td>${c}</td><td>${v}</td></tr>`).join("");
+        const saved = Math.round((1 - snapshot.entries.length / (n * n)) * 100);
+        stage.innerHTML = `<div><div class="matrix-layout"><div><div class="matrix-label">DENSE ${n}×${n}</div><div class="matrix-grid" style="grid-template-columns:repeat(${n},37px)">${grid}</div></div><div><div class="matrix-label">TRIPLET FORM</div><table class="triplets"><thead><tr><th>row</th><th>col</th><th>val</th></tr></thead><tbody>${entries || '<tr><td colspan="3">∅</td></tr>'}</tbody></table></div></div><div class="memory-bar"><div class="memory-col"><i style="height:55px"></i>dense · ${n * n} cells</div><div class="memory-col saved"><i style="height:${Math.max(5, 55 * snapshot.entries.length / (n * n))}px"></i>triplets · ${snapshot.entries.length}</div><div class="memory-col saved"><i style="height:${55 * saved / 100}px"></i>${saved}% saved</div></div></div>`;
+      }
+      function treeCount(root) { if (!root) return 0; return 1 + treeCount(root.left) + treeCount(root.right); }
+      function treeHeight(root) { return root ? 1 + Math.max(treeHeight(root.left), treeHeight(root.right)) : 0; }
+      function renderTree(stage, snapshot, highlight) {
+        const root = snapshot?.root;
+        if (!root) { stage.innerHTML = '<div class="empty-state"><span class="prompt">∅</span>Tree is empty.</div>'; return; }
+        const nodes = [], edges = [];
+        const height = treeHeight(root), width = Math.max(460, 92 * Math.pow(2, Math.min(height - 1, 4)));
+        function visit(node, x, y, gap, parent) {
+          if (!node) return;
+          if (parent) edges.push(`<line x1="${parent.x}" y1="${parent.y}" x2="${x}" y2="${y}"/>`);
+          const cls = highlight[node.id] || "default";
+          const balance = state.module === "avl" ? `<text x="${x}" y="${y + 26}" style="font-size:8px;fill:var(--muted)">bf ${treeHeight(node.left) - treeHeight(node.right)}</text>` : "";
+          nodes.push(`<g class="tree-node ${cls}"><circle cx="${x}" cy="${y}" r="17"></circle><text x="${x}" y="${y}">${escapeHtml(node.value)}</text>${balance}</g>`);
+          visit(node.left, x - gap, y + 64, gap / 2, { x, y }); visit(node.right, x + gap, y + 64, gap / 2, { x, y });
+        }
+        visit(root, width / 2, 34, width / 4, null);
+        stage.innerHTML = `<svg class="tree-svg" viewBox="0 0 ${width} ${Math.max(230, height * 64 + 14)}" role="img" aria-label="${currentModule().name} tree">${edges.join("")}${nodes.join("")}</svg>`;
+      }
+      function renderHanoi(stage, snapshot) {
+        if (!snapshot?.pegs) return renderEmpty();
+        const max = Math.max(...snapshot.pegs.flat(), 1);
+        stage.innerHTML = `<div class="hanoi">${snapshot.pegs.map((peg, i) => `<button class="peg${state.hanoiSelected === i ? " selected" : ""}" type="button" data-peg="${i}" aria-label="Peg ${String.fromCharCode(65 + i)}, ${peg.length} disks"><span class="disk-stack">${peg.map(d => `<span class="disk" style="width:${34 + d / max * 58}%">${d}</span>`).join("")}</span><span class="peg-label">PEG ${String.fromCharCode(65 + i)} · ${peg.length} DISKS</span></button>`).join("")}</div>`;
+        stage.querySelectorAll(".peg").forEach(el => el.addEventListener("click", () => manualPeg(Number(el.dataset.peg))));
+      }
+
+      function treeNode(value, id) { return { value, id, left: null, right: null }; }
+      function buildTree(values, ordered) {
+        let root = null, serial = 0;
+        for (const value of values) {
+          const node = treeNode(value, `n${serial++}`);
+          if (!root) { root = node; continue; }
+          if (ordered) { let cur = root; while (true) { const side = value < cur.value ? "left" : "right"; if (!cur[side]) { cur[side] = node; break; } cur = cur[side]; } }
+          else { const q = [root]; while (q.length) { const cur = q.shift(); if (!cur.left) { cur.left = node; break; } if (!cur.right) { cur.right = node; break; } q.push(cur.left, cur.right); } }
+        }
+        return root;
+      }
+      function findNode(root, value) { let cur = root; while (cur) { if (cur.value === value) return cur; if (state.module !== "bt") cur = value < cur.value ? cur.left : cur.right; else { const q = [cur]; let found = null; while (q.length && !found) { const n = q.shift(); if (n.value === value) found = n; else { if (n.left) q.push(n.left); if (n.right) q.push(n.right); } } return found; } } return null; }
+      function avlBalance(node) { return node ? treeHeight(node.left) - treeHeight(node.right) : 0; }
+      function rotateRight(y) { const x = y.left, t = x.right; x.right = y; y.left = t; return x; }
+      function rotateLeft(x) { const y = x.right, t = y.left; y.left = x; x.right = t; return y; }
+      function insertBST(root, node, avl, steps, counter) {
+        if (!root) return node;
+        if (node.value < root.value) root.left = insertBST(root.left, node, avl, steps, counter);
+        else root.right = insertBST(root.right, node, avl, steps, counter);
+        if (!avl) return root;
+        const balance = avlBalance(root);
+        if (balance > 1 && node.value <= root.left.value) { steps.push({ root: clone(root), msg: `LL imbalance at ${root.value}: rotate right.` }); return rotateRight(root); }
+        if (balance < -1 && node.value >= root.right.value) { steps.push({ root: clone(root), msg: `RR imbalance at ${root.value}: rotate left.` }); return rotateLeft(root); }
+        if (balance > 1 && node.value > root.left.value) { steps.push({ root: clone(root), msg: `LR imbalance at ${root.value}: rotate left at child, then right.` }); root.left = rotateLeft(root.left); return rotateRight(root); }
+        if (balance < -1 && node.value < root.right.value) { steps.push({ root: clone(root), msg: `RL imbalance at ${root.value}: rotate right at child, then left.` }); root.right = rotateRight(root.right); return rotateLeft(root); }
+        return root;
+      }
+      function deleteBST(root, value, rotations = []) {
+        if (!root) return null;
+        if (value < root.value) root.left = deleteBST(root.left, value, rotations);
+        else if (value > root.value) root.right = deleteBST(root.right, value, rotations);
+        else {
+          if (!root.left) return root.right;
+          if (!root.right) return root.left;
+          let successor = root.right; while (successor.left) successor = successor.left;
+          root.value = successor.value; root.right = deleteBST(root.right, successor.value, rotations);
+        }
+        if (state.module !== "avl") return root;
+        const balance = avlBalance(root);
+        if (balance > 1 && avlBalance(root.left) >= 0) { rotations.push({ root: clone(root), msg: `LL imbalance at ${root.value}: rotate right.` }); return rotateRight(root); }
+        if (balance > 1 && avlBalance(root.left) < 0) { rotations.push({ root: clone(root), msg: `LR imbalance at ${root.value}: rotate left at child, then right.` }); root.left = rotateLeft(root.left); return rotateRight(root); }
+        if (balance < -1 && avlBalance(root.right) <= 0) { rotations.push({ root: clone(root), msg: `RR imbalance at ${root.value}: rotate left.` }); return rotateLeft(root); }
+        if (balance < -1 && avlBalance(root.right) > 0) { rotations.push({ root: clone(root), msg: `RL imbalance at ${root.value}: rotate right at child, then left.` }); root.right = rotateRight(root.right); return rotateLeft(root); }
+        return root;
+      }
+      function deleteBinaryTree(root, value) {
+        if (!root) return null;
+        let target = null, last = null, lastParent = null;
+        const queue = [[root, null]];
+        while (queue.length) {
+          const [node, parent] = queue.shift();
+          if (node.value === value && !target) target = node;
+          last = node; lastParent = parent;
+          if (node.left) queue.push([node.left, node]);
+          if (node.right) queue.push([node.right, node]);
+        }
+        if (!target) return root;
+        target.value = last.value;
+        if (!lastParent) return null;
+        if (lastParent.left === last) lastParent.left = null;
+        else lastParent.right = null;
+        return root;
+      }
+      function walkTree(root, order) {
+        const out = [];
+        function dfs(n) { if (!n) return; if (order === "preorder") out.push(n); dfs(n.left); if (order === "inorder") out.push(n); dfs(n.right); if (order === "postorder") out.push(n); }
+        if (order === "levelorder") { if (root) { const q = [root]; while (q.length) { const n = q.shift(); out.push(n); if (n.left) q.push(n.left); if (n.right) q.push(n.right); } } }
+        else dfs(root);
+        return out;
+      }
+
+      function runOperation() {
+        try {
+          stopPlayback(); state.steps = []; const op = $("operationSelect").value;
+          if (state.module === "hanoi") return runHanoi(op);
+          if (state.module === "stack" || state.module === "queue") return runLinear(op);
+          if (["sll", "csll"].includes(state.module)) return runLinked(op);
+          if (state.module === "sparse") return runSparse(op);
+          if (["bt", "bst", "avl", "traversal"].includes(state.module)) return runTrees(op);
+        } catch (error) { showToast(error.message || "Unable to run this operation."); }
+      }
+      function runLinear(op) {
+        const values = Array.isArray(state.working) ? clone(state.working) : parseValues();
+        const stack = state.module === "stack", cap = Number($("sizeInput").value);
+        if (!Number.isInteger(cap) || cap < 1 || cap > 20) throw Error("Capacity must be between 1 and 20.");
+        let data = values.slice(0, stack ? cap : cap);
+        if (values.length > cap) throw Error(`Capacity exceeded: ${values.length} values for a capacity of ${cap}.`);
+        const initial = data.slice(), steps = [];
+        const line = stack ? { push: 1, pop: 2, peek: 1, isEmpty: 0, isFull: 0 }[op] : { enqueue: 1, dequeue: 2, front: 1, rear: 1 }[op];
+        if (["push", "enqueue"].includes(op)) {
+          if (data.length >= cap) throw Error(`${stack ? "Stack overflow" : "Queue overflow"}: capacity is ${cap}.`);
+          const v = Number($("valueInput").value); if (!Number.isInteger(v)) throw Error("Enter a whole number to insert.");
+          data.push(v); makeStep(data, { [data.length - 1]: "inserted" }, `${stack ? "Push" : "Enqueue"} ${v}: add it to the ${stack ? "top" : "rear"} of the ${stack ? "stack" : "queue"}.`, line);
+          return setTrace(steps, `${v} ${stack ? "pushed" : "enqueued"}.`, initial);
+        }
+        if (["pop", "dequeue"].includes(op)) {
+          if (!data.length) throw Error(`${stack ? "Stack underflow" : "Queue underflow"}: there is nothing to remove.`);
+          const index = stack ? data.length - 1 : 0, removed = data[index], marked = {};
+          marked[index] = "deleted"; makeStep(data, marked, `${stack ? "Pop" : "Dequeue"}: mark ${removed} at the ${stack ? "top" : "front"} for removal.`, 1);
+          data.splice(index, 1); makeStep(data, {}, `Remove ${removed}. The ${stack ? "new top" : "next item"} is now ${data.length ? (stack ? data.at(-1) : data[0]) : "empty"}.`, 2);
+          return setTrace(steps, `${removed} removed.`, initial);
+        }
+        if (["peek", "front", "rear"].includes(op)) {
+          if (!data.length) throw Error("Cannot inspect an empty structure.");
+          const index = stack || op === "rear" ? data.length - 1 : 0, target = data[index];
+          makeStep(data, { [index]: "found" }, `${labelOp(op)}: ${target} is at the ${stack ? "top" : op === "rear" ? "rear" : "front"}.`, 1);
+          return setTrace(steps, `Value: ${target}.`, initial);
+        }
+        const answer = op === "isEmpty" ? data.length === 0 : data.length === cap;
+        makeStep(data, {}, `${labelOp(op)} returns ${answer}. Current size is ${data.length}; capacity is ${cap}.`, 0);
+        setTrace(steps, `Result: ${answer}.`, initial);
+      }
+      function runLinked(op) {
+        const initial = Array.isArray(state.working) ? clone(state.working) : operationValues(), data = initial.slice(), steps = [];
+        const value = Number($("valueInput").value), pos = Number($("positionInput").value);
+        if (["insert", "delete", "search"].includes(op) && !Number.isInteger(value)) throw Error("Enter a whole number for the value or target.");
+        if (["insert", "delete"].includes(op) && (!Number.isInteger(pos) || pos < 0 || pos > data.length || (op === "delete" && pos >= data.length))) throw Error(`Position must be between 0 and ${op === "insert" ? data.length : data.length - 1}.`);
+        if (op === "insert") {
+          data.splice(pos, 0, value); makeStep(data, { [pos]: "inserted" }, `Create node ${value} and link it at position ${pos}. Update the previous node's next reference.`, 2);
+          return setTrace(steps, `Inserted ${value} at position ${pos}.`, initial);
+        }
+        if (op === "delete") {
+          const removed = data[pos]; makeStep(data, { [pos]: "deleted" }, `Locate ${removed} at position ${pos}; bypass its link to remove the node.`, 1);
+          data.splice(pos, 1); makeStep(data, {}, `The node is unlinked. ${state.module === "csll" && data.length ? "The tail still points back to the head." : "Remaining links are connected."}`, 2);
+          return setTrace(steps, `Deleted ${removed} from position ${pos}.`, initial);
+        }
+        if (op === "search") {
+          let found = -1;
+          data.forEach((v, i) => { if (found < 0) { const match = v === value; if (match) found = i; makeStep(data, { [i]: match ? "found" : "visiting" }, match ? `Found ${value} at position ${i}.` : `Visit node ${v} at position ${i}; compare it with ${value}.`, match ? 1 : 0); } });
+          if (found < 0) makeStep(data, {}, `${value} is not in this list.`, 2);
+          return setTrace(steps, found < 0 ? `${value} not found.` : `Found ${value} at position ${found}.`, initial);
+        }
+        if (op === "traverse") {
+          data.forEach((v, i) => makeStep(data, { [i]: "visiting" }, `Visit node ${v}${state.module === "csll" && i === data.length - 1 ? " and wrap back to the head" : ""}.`, 2));
+          return setTrace(steps, `Visited ${data.length} nodes: ${data.join(" → ")}.`, initial);
+        }
+        if (op === "reverse") {
+          let partial = data.slice(); makeStep(partial, {}, "Set up previous and current pointers at the head.", 0);
+          for (let i = 0; i < Math.floor(data.length / 2); i++) {
+            [partial[i], partial[data.length - 1 - i]] = [partial[data.length - 1 - i], partial[i]];
+            makeStep(partial, { [i]: "swapping", [data.length - 1 - i]: "swapping" }, `Reverse the link direction through the list; position ${i} is now ${partial[i]}.`, 2);
+          }
+          if (state.module === "csll" && partial.length) makeStep(partial, { 0: "found", [partial.length - 1]: "found" }, "Reconnect the new tail to the new head to preserve the circle.", 4);
+          return setTrace(steps, `Reversed ${data.length} nodes.`, initial);
+        }
+        makeStep(data, {}, `Count each node once${state.module === "csll" ? ", stopping when traversal returns to the head" : ""}. Total: ${data.length}.`, 1);
+        setTrace(steps, `Node count: ${data.length}.`, initial);
+      }
+      function matrixFrom(values, size = 4) {
+        const dense = Array.from({ length: size }, (_, r) => Array.from({ length: size }, (_, c) => values[r * size + c] || 0));
+        const entries = []; dense.forEach((row, r) => row.forEach((v, c) => { if (v !== 0) entries.push([r, c, v]); }));
+        return { kind: "matrix", size, dense, entries };
+      }
+      function runSparse(op) {
+        const values = parseValues(), a = state.working?.kind === "matrix" ? clone(state.working) : matrixFrom(values, 4), bVals = parseValues($("matrixBInput").value), b = matrixFrom(bVals, 4);
+        const steps = [], initial = a;
+        if (op === "triplet") {
+          a.dense.forEach((row, r) => row.forEach((v, c) => { if (v !== 0) { const hi = { [`${r},${c}`]: true }; makeStep(a, hi, `Scan cell (${r}, ${c}); ${v} is nonzero, so emit (${r}, ${c}, ${v}).`, 1); } }));
+          return setTrace(steps, `${a.entries.length} nonzero entries stored as triplets.`, initial);
+        }
+        if (op === "simpleTranspose" || op === "fastTranspose") {
+          const result = Array.from({ length: 4 }, () => Array(4).fill(0));
+          if (op === "fastTranspose") {
+            const counts = Array(4).fill(0), positions = Array(4).fill(0), entries = Array(a.entries.length);
+            a.entries.forEach(([, col]) => counts[col]++);
+            for (let col = 1; col < 4; col++) positions[col] = positions[col - 1] + counts[col - 1];
+            makeStep(a, {}, `Count entries by column (${counts.join(", ")}); prefix sums set their output positions.`, 1);
+            for (const [row, col, value] of a.entries) {
+              const destination = positions[col]++, transposed = entries.slice();
+              transposed[destination] = [col, row, value];
+              transposed.filter(Boolean).forEach(([r, c, v]) => { result[r][c] = v; });
+              makeStep(matrixFrom(result.flat(), 4), { [`${col},${row}`]: true }, `Place (${row}, ${col}, ${value}) at transposed position (${col}, ${row}), slot ${destination}.`, 2);
+            }
+            return setTrace(steps, `Fast-transposed ${a.entries.length} nonzero entries.`, initial);
+          }
+          for (let c = 0; c < 4; c++) for (const [r, col, v] of a.entries) if (col === c) {
+            result[c][r] = v; const snap = matrixFrom(result.flat(), 4);
+            makeStep(snap, { [`${c},${r}`]: true }, `Scan and emit (${r}, ${c}, ${v}) at transposed position (${c}, ${r}).`, 3);
+          }
+          const out = matrixFrom(result.flat(), 4);
+          return setTrace(steps, `Transposed ${a.entries.length} nonzero entries.`, initial);
+        }
+        const result = Array.from({ length: 4 }, () => Array(4).fill(0));
+        if (op === "add") {
+          a.dense.forEach((row, r) => row.forEach((v, c) => {
+            result[r][c] = v + b.dense[r][c];
+            makeStep(matrixFrom(result.flat(), 4), { [`${r},${c}`]: true }, `Add A[${r},${c}] + B[${r},${c}] = ${v} + ${b.dense[r][c]} = ${result[r][c]}.`, 1);
+          }));
+        } else {
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+            let sum = 0; for (let k = 0; k < 4; k++) sum += a.dense[r][k] * b.dense[k][c]; result[r][c] = sum;
+            makeStep(matrixFrom(result.flat(), 4), { [`${r},${c}`]: true }, `Compute C[${r},${c}] = Σ A[${r},k] × B[k,${c}] = ${sum}.`, 1);
+          }
+        }
+        return setTrace(steps, `${matrixFrom(result.flat(), 4).entries.length} nonzero result entries.`, initial);
+      }
+      function runTrees(op) {
+        const values = state.module === "traversal" ? operationValues() : parseValues();
+        if (!values.length) throw Error("Enter at least one value to build a tree.");
+        let root = state.module !== "traversal" && state.working?.kind === "tree" ? clone(state.working.root) : buildTree(values, state.module !== "bt");
+        if (state.module === "avl" && !(state.working?.kind === "tree")) { root = null; let id = 0; for (const value of values) root = insertBST(root, treeNode(value, `a${id++}`), true, [], {}); }
+        const initial = { kind: "tree", root: clone(root) }, steps = [];
+        if (["inorder", "preorder", "postorder", "levelorder"].includes(op)) {
+          const order = walkTree(root, op), highlights = {};
+          order.forEach((node, i) => { highlights[node.id] = i === order.length - 1 ? "found" : "visiting"; makeStep({ kind: "tree", root }, { [node.id]: i === order.length - 1 ? "found" : "visiting" }, `${labelOp(op)}: visit node ${node.value}${i === order.length - 1 ? " — traversal complete." : "."}`, i % 3); });
+          return setTrace(steps, `${labelOp(op)}: ${order.map(n => n.value).join(" → ")}.`, initial);
+        }
+        if (["insert", "delete", "search"].includes(op)) {
+          const value = Number($("valueInput").value); if (!Number.isInteger(value)) throw Error("Enter a whole number for the target.");
+          if (op === "insert") {
+            const rotationEvents = [];
+            const insertedNode = treeNode(value, `new${state.nextNodeId++}`);
+            if (state.module === "bt") {
+              if (!root) root = insertedNode; else { const q = [root]; while (q.length) { const n = q.shift(); if (!n.left) { n.left = insertedNode; break; } if (!n.right) { n.right = insertedNode; break; } q.push(n.left, n.right); } }
+            } else root = insertBST(root, insertedNode, state.module === "avl", rotationEvents);
+            rotationEvents.forEach(e => makeStep({ kind: "tree", root: e.root }, {}, e.msg, 2));
+            makeStep({ kind: "tree", root }, { [insertedNode.id]: "inserted" }, `Insert ${value} while preserving ${state.module === "bt" ? "level-order shape" : state.module === "avl" ? "AVL balance" : "BST ordering"}.`, 2);
+            return setTrace(steps, `Inserted ${value}. Tree height: ${treeHeight(root)}.`, initial);
+          }
+          if (op === "search") {
+            let cur = root, found = null;
+            if (state.module === "bt") {
+              const q = [root]; while (q.length) { const n = q.shift(); makeStep({ kind: "tree", root }, { [n.id]: n.value === value ? "found" : "visiting" }, `Visit ${n.value}; compare with ${value}.`, 1); if (n.value === value) { found = n; break; } if (n.left) q.push(n.left); if (n.right) q.push(n.right); }
+            } else { while (cur) { makeStep({ kind: "tree", root }, { [cur.id]: cur.value === value ? "found" : "visiting" }, `Compare ${value} with ${cur.value}; move ${value === cur.value ? "stop" : value < cur.value ? "left" : "right"}.`, 1); if (cur.value === value) { found = cur; break; } cur = value < cur.value ? cur.left : cur.right; } }
+            return setTrace(steps, found ? `Found ${value}.` : `${value} not found.`, initial);
+          }
+          const found = findNode(root, value); if (!found) throw Error(`${value} is not in the tree.`);
+          const oldId = found.id;
+          const rotationEvents = [];
+          root = state.module === "bt" ? deleteBinaryTree(root, value) : deleteBST(root, value, rotationEvents);
+          makeStep({ kind: "tree", root: clone(initial.root) }, { [oldId]: "deleted" }, `Locate ${value}. ${state.module === "bt" ? "Replace it with the deepest rightmost node, then remove that leaf." : "Replace it with its inorder successor if it has two children."}`, 0);
+          rotationEvents.forEach(event => makeStep({ kind: "tree", root: event.root }, {}, event.msg, 2));
+          makeStep({ kind: "tree", root }, {}, `Remove ${value}${state.module === "avl" ? " and rebalance on the way back up" : ""}.`, 1);
+          return setTrace(steps, `Deleted ${value}.`, initial);
+        }
+        const nodes = walkTree(root, "inorder"), ordered = nodes.map(n => n.value);
+        let answer;
+        if (op === "count") answer = `${nodes.length} nodes`;
+        if (op === "height") answer = `${treeHeight(root)} levels`;
+        if (op === "min" || op === "max") {
+          if (!ordered.length) throw Error(`Cannot find ${op} in an empty tree.`);
+          answer = `${op === "min" ? Math.min(...ordered) : Math.max(...ordered)}`;
+        }
+        if (op === "successor" || op === "predecessor") {
+          const value = Number($("valueInput").value); if (!Number.isInteger(value)) throw Error("Enter a whole number to find its neighbor.");
+          const list = state.module === "bt" ? ordered : [...new Set(ordered)].sort((a, b) => a - b);
+          if (state.module === "bt") {
+            const index = list.indexOf(value);
+            answer = index < 0 ? undefined : list[index + (op === "successor" ? 1 : -1)];
+          } else answer = op === "successor" ? list.find(v => v > value) : [...list].reverse().find(v => v < value);
+          answer = answer === undefined ? "none" : String(answer);
+        }
+        makeStep({ kind: "tree", root }, {}, `${labelOp(op)}: ${answer}.`, 1);
+        return setTrace(steps, `${labelOp(op)}: ${answer}.`, initial);
+      }
+      function runHanoi(op) {
+        const n = Number($("sizeInput").value);
+        if (!Number.isInteger(n) || n < 1 || n > 6) throw Error("Choose between 1 and 6 disks for a clear animation.");
+        const pegs = [Array.from({ length: n }, (_, i) => n - i), [], []], minimum = Math.pow(2, n) - 1;
+        state.hanoi = { minimum, disks: n }; state.hanoiSelected = null;
+        if (op === "manual") {
+          const initial = { kind: "hanoi", pegs, moves: 0, minimum };
+          makeStep(initial, {}, "Manual mode: select a source peg, then a destination peg.", 0);
+          setTrace(state.steps, "Manual mode: select a source peg, then a destination peg.", initial, { status: `MANUAL · MINIMUM ${minimum} MOVES` });
+          return;
+        }
+        const steps = state.steps, work = pegs.map(p => p.slice()); makeStep({ kind: "hanoi", pegs: work, moves: 0, minimum }, {}, `Start with ${n} disks on peg A. Minimum possible moves: ${minimum}.`, 0);
+        let moves = 0;
+        // Recurse into the auxiliary peg, move the largest remaining disk, then finish the tower.
+        function move(count, from, to, aux) {
+          if (!count) return; move(count - 1, from, aux, to);
+          const disk = work[from].pop(); work[to].push(disk); moves++;
+          makeStep({ kind: "hanoi", pegs: work, moves, minimum }, {}, `Move disk ${disk} from peg ${String.fromCharCode(65 + from)} to peg ${String.fromCharCode(65 + to)}.`, count === 1 ? 0 : 2);
+          move(count - 1, aux, to, from);
+        }
+        move(n, 0, 2, 1);
+        state.steps = steps; state.base = { kind: "hanoi", pegs: Array.from({ length: 3 }, (_, i) => i === 0 ? Array.from({ length: n }, (_, j) => n - j) : []), moves: 0, minimum };
+        state.cursor = 0; $("resultPanel").textContent = `Solved in ${moves} moves. Minimum: ${minimum}.`; $("traceStatus").textContent = `${steps.length} reversible moves precomputed.`; $("traceMeta").textContent = `MINIMUM MOVES · ${minimum}`; $("stepMeta").textContent = "TRACE INITIALIZED"; updatePlayback(); renderCurrent(); log(`Tower of Hanoi: solution for ${n} disks (${moves} moves).`);
+      }
+      function manualPeg(peg) {
+        if (state.module !== "hanoi" || $("operationSelect").value !== "manual") return;
+        const step = state.steps[state.cursor]; if (!step) return;
+        if (state.hanoiSelected === null) {
+          if (!step.snapshot.pegs[peg].length) return showToast("That peg is empty. Choose a peg with a disk.");
+          state.hanoiSelected = peg; renderCurrent(); return;
+        }
+        const from = state.hanoiSelected, current = clone(step.snapshot); state.hanoiSelected = null;
+        if (from === peg) { renderCurrent(); return; }
+        const disk = current.pegs[from].at(-1), target = current.pegs[peg].at(-1);
+        if (target !== undefined && target < disk) { showToast("Illegal move: a larger disk cannot sit on a smaller one."); renderCurrent(); return; }
+        current.pegs[from].pop(); current.pegs[peg].push(disk); current.moves++;
+        const history = state.steps.slice(0, state.cursor + 1);
+        history.push({ snapshot: current, highlight: {}, message: `Manual move: disk ${disk} from peg ${String.fromCharCode(65 + from)} to peg ${String.fromCharCode(65 + peg)}.`, line: 1 });
+        state.steps = history; state.cursor = history.length - 1; state.working = clone(current);
+        if (current.pegs[2].length === state.hanoi.disks && current.moves === current.minimum) $("resultPanel").textContent = `Solved optimally in ${current.moves} moves!`;
+        else if (current.pegs[2].length === state.hanoi.disks) $("resultPanel").textContent = `Solved in ${current.moves} moves. Minimum: ${current.minimum}.`;
+        updatePlayback(); renderCurrent(); $("traceStatus").textContent = `Manual move ${current.moves}. Minimum solution: ${current.minimum} moves.`;
+      }
+      function stopPlayback() { if (state.timer) clearInterval(state.timer); state.timer = null; $("playBtn").textContent = "▶ Play"; $("playBtn").setAttribute("aria-label", "Play animation"); }
+      function advance(delta) { const last = state.steps.length - 1; state.cursor = Math.max(0, Math.min(last, state.cursor + delta)); renderCurrent(); if (state.cursor === last) stopPlayback(); }
+      function togglePlayback() {
+        if (!state.steps.length) return;
+        if (state.timer) return stopPlayback();
+        if (state.cursor >= state.steps.length - 1) state.cursor = 0;
+        $("playBtn").textContent = "Ⅱ Pause"; $("playBtn").setAttribute("aria-label", "Pause animation");
+        const speed = Number($("speedInput").value);
+        state.timer = setInterval(() => advance(1), 1150 - speed * 190);
+        renderCurrent();
+      }
+      function clearTrace(clearData = true) {
+        stopPlayback(); state.steps = []; state.cursor = 0; state.working = null; state.hanoiSelected = null;
+        if (clearData) { $("valuesInput").value = ""; }
+        $("stepMessage").textContent = "Trace cleared. Configure values and run an operation to start again.";
+        $("stepMeta").textContent = "NO ACTIVE TRACE"; $("traceStatus").textContent = "Ready for a new operation."; $("traceMeta").textContent = "STEPS ARE REVERSIBLE"; $("resultPanel").textContent = "No operation has been run yet.";
+        $("moduleStatus").textContent = `${currentModule().name.toUpperCase()} · READY`; renderEmpty(); updatePlayback(); renderPseudo($("operationSelect").value); log(`${currentModule().name}: cleared.`);
+      }
+      function sample() {
+        state.working = null;
+        $("valuesInput").value = state.module === "sparse" ? "0, 2, 0, 0, 0, 0, 0, 5, 7, 0, 0, 0, 0, 0, 0, 0" : state.module === "hanoi" ? "" : "12, 7, 25, 4";
+        $("matrixBInput").value = "0, 0, 3, 0, 0, 0, 0, 5, 0, 0, 0, 0, 7, 0, 0, 0";
+        if (["stack", "queue"].includes(state.module)) $("sizeInput").value = 6;
+        if (state.module === "hanoi") $("sizeInput").value = 3;
+        $("valueInput").value = "18"; $("positionInput").value = "1";
+        log(`${currentModule().name}: sample data loaded.`);
+        runOperation();
+      }
+      function randomValues() {
+        state.working = null;
+        const len = 5 + Math.floor(Math.random() * 4);
+        const values = Array.from({ length: len }, () => Math.floor(Math.random() * 89) + 10);
+        $("valuesInput").value = values.join(", "); $("valueInput").value = values[Math.floor(Math.random() * values.length)];
+        if (["stack", "queue"].includes(state.module)) $("sizeInput").value = Math.max(6, len);
+        log(`${currentModule().name}: random data generated.`);
+        renderEmpty(); clearPlaybackOnly();
+      }
+      function clearPlaybackOnly() { stopPlayback(); state.steps = []; state.cursor = 0; updatePlayback(); $("stepMessage").textContent = "Random values are ready. Choose an operation and press Run."; $("stepMeta").textContent = "INPUT UPDATED"; }
+
+      $("moduleTabs").innerHTML = modules.map((m, i) => `<button class="tab${i === 0 ? " active" : ""}" role="tab" aria-selected="${i === 0}" data-id="${m.id}" type="button">${String(i + 1).padStart(2, "0")} / ${m.name}</button>`).join("");
+      $("moduleTabs").addEventListener("click", e => { const btn = e.target.closest(".tab"); if (btn) setModule(btn.dataset.id); });
+      $("operationSelect").addEventListener("change", updateOperationUI);
+      $("valuesInput").addEventListener("input", () => { state.working = null; clearPlaybackOnly(); });
+      $("sizeInput").addEventListener("input", () => { state.working = null; });
+      $("runBtn").addEventListener("click", runOperation);
+      $("sampleBtn").addEventListener("click", sample);
+      $("randomBtn").addEventListener("click", randomValues);
+      $("clearBtn").addEventListener("click", () => clearTrace(true));
+      $("prevBtn").addEventListener("click", () => advance(-1));
+      $("nextBtn").addEventListener("click", () => advance(1));
+      $("playBtn").addEventListener("click", togglePlayback);
+      $("resetBtn").addEventListener("click", () => { stopPlayback(); state.cursor = 0; renderCurrent(); });
+      $("scrubber").addEventListener("input", e => { stopPlayback(); state.cursor = Number(e.target.value); renderCurrent(); });
+      $("speedInput").addEventListener("input", e => { $("speedValue").textContent = `${(Number(e.target.value) / 3).toFixed(Number(e.target.value) === 3 ? 0 : 1)}×`; if (state.timer) { stopPlayback(); togglePlayback(); } });
+      $("visualTab").addEventListener("click", () => { $("visualTab").classList.add("active"); $("infoTab").classList.remove("active"); $("visualTab").setAttribute("aria-selected", "true"); $("infoTab").setAttribute("aria-selected", "false"); $("visualizerPanel").hidden = false; $("infoPanel").hidden = true; });
+      $("infoTab").addEventListener("click", () => { $("infoTab").classList.add("active"); $("visualTab").classList.remove("active"); $("infoTab").setAttribute("aria-selected", "true"); $("visualTab").setAttribute("aria-selected", "false"); $("visualizerPanel").hidden = true; $("infoPanel").hidden = false; });
+      $("themeToggle").addEventListener("click", () => { const light = document.documentElement.dataset.theme !== "light"; document.documentElement.dataset.theme = light ? "light" : "dark"; $("themeToggle").textContent = light ? "◑ LIGHT" : "◐ THEME"; });
+      $("startBtn").addEventListener("click", () => { $("lab").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); $("valuesInput").focus({ preventScroll: true }); });
+      document.addEventListener("keydown", e => {
+        if (e.target.matches("input, select, textarea, button")) return;
+        if (e.key === "ArrowLeft") advance(-1); if (e.key === "ArrowRight") advance(1); if (e.key === " ") { e.preventDefault(); togglePlayback(); }
+      });
+      setModule("stack");
+      renderLog();
+    })();
+  </script>
+</body>
+</html>
